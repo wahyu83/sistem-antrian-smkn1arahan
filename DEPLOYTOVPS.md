@@ -60,7 +60,7 @@ sudo -u postgres psql -d ppdb_smk -f ppdb-smk-backend/database/migration.sql
 cd ppdb-smk-backend
 
 cat > .env << EOF
-SERVER_PORT=8081
+SERVER_PORT=8085
 SERVER_MODE=release
 
 DB_HOST=localhost
@@ -93,7 +93,7 @@ go build -o ppdb-server cmd/api/main.go
 cd ../ppdb-smk-frontend
 
 cat > .env << EOF
-VITE_API_BASE_URL=http://localhost:8081/api
+VITE_API_BASE_URL=http://localhost:8085/api
 VITE_APP_NAME=Sistem Antrian
 EOF
 
@@ -142,14 +142,14 @@ server {
     index index.html;
 
     location /api/ {
-        proxy_pass http://127.0.0.1:8081;
+        proxy_pass http://127.0.0.1:8085;
         proxy_set_header Host \$host;
         proxy_set_header X-Real-IP \$remote_addr;
         proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
     }
 
     location /uploads/ {
-        proxy_pass http://127.0.0.1:8081;
+        proxy_pass http://127.0.0.1:8085;
         proxy_set_header Host \$host;
     }
 
@@ -185,7 +185,7 @@ sudo ufw enable
 systemctl status sistem-antrian nginx postgresql
 
 # Cek API
-curl http://localhost:8081/api/settings
+curl http://localhost:8085/api/settings
 
 # Cek frontend
 curl http://localhost/
