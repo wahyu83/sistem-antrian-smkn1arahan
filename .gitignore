@@ -1,0 +1,22 @@
+# Binary
+ppdb-server
+ppdb-server.exe
+*.exe
+
+# Node
+ppdb-smk-frontend/node_modules/
+ppdb-smk-frontend/dist/
+
+# Uploads
+ppdb-smk-backend/uploads/
+
+# Env
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
