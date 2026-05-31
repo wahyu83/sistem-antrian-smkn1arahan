@@ -20,11 +20,13 @@ type Antrian struct {
 	NamaOrtu      string     `json:"nama_ortu" gorm:"size:100"`
 	PekerjaanOrtu string     `json:"pekerjaan_ortu" gorm:"size:50"`
 
-	BerkasIjazah  bool       `json:"berkas_ijazah" gorm:"default:false"`
-	BerkasKk      bool       `json:"berkas_kk" gorm:"default:false"`
-	BerkasAkta    bool       `json:"berkas_akta" gorm:"default:false"`
-	BerkasKip     bool       `json:"berkas_kip" gorm:"default:false"`
-	BerkasFoto    bool       `json:"berkas_foto" gorm:"default:false"`
+	BerkasIjazah  bool `json:"berkas_ijazah" gorm:"default:false"`
+	BerkasKk      bool `json:"berkas_kk" gorm:"default:false"`
+	BerkasAkta    bool `json:"berkas_akta" gorm:"default:false"`
+	BerkasKip     bool `json:"berkas_kip" gorm:"default:false"`
+	BerkasFoto    bool `json:"berkas_foto" gorm:"default:false"`
+	BerkasRapot   bool `json:"berkas_rapot" gorm:"default:false"`
+	BerkasSpjtm   bool `json:"berkas_spjtm" gorm:"default:false"`
 
 	FileIjazah    string     `json:"file_ijazah" gorm:"type:text"`
 	FileKk        string     `json:"file_kk" gorm:"type:text"`
@@ -80,13 +82,13 @@ type SelesaiRequest struct {
 	Alamat        string `form:"alamat"`
 	NamaOrtu      string `form:"nama_ortu"`
 	PekerjaanOrtu string `form:"pekerjaan_ortu"`
-	BerkasIjazah  bool   `form:"berkas_ijazah"`
-	BerkasKk      bool   `form:"berkas_kk"`
-	BerkasAkta    bool   `form:"berkas_akta"`
-	BerkasKip     bool   `form:"berkas_kip"`
-	BerkasFoto    bool   `form:"berkas_foto"`
-	FileIjazah    string `form:"file_ijazah"`
-	FileKk        string `form:"file_kk"`
+	BerkasIjazah  bool `form:"berkas_ijazah"`
+	BerkasKk      bool `form:"berkas_kk"`
+	BerkasAkta    bool `form:"berkas_akta"`
+	BerkasKip     bool `form:"berkas_kip"`
+	BerkasFoto    bool `form:"berkas_foto"`
+	BerkasRapot   bool `form:"berkas_rapot"`
+	BerkasSpjtm   bool `form:"berkas_spjtm"`
 }
 
 type MonitorResponse struct {

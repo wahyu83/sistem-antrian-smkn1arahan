@@ -19,12 +19,12 @@ func NewLaporanService(
 	}
 }
 
-func (s *LaporanService) GetLaporan(tanggal string, kompetensiID int64) ([]map[string]interface{}, error) {
-	return s.antrianRepo.GetLaporan(tanggal, kompetensiID)
+func (s *LaporanService) GetLaporan(tanggalMulai, tanggalSelesai string, kompetensiID int64) ([]map[string]interface{}, error) {
+	return s.antrianRepo.GetLaporan(tanggalMulai, tanggalSelesai, kompetensiID)
 }
 
-func (s *LaporanService) GetLaporanDetail(tanggal string, kompetensiID int64) ([]map[string]interface{}, error) {
-	return s.antrianRepo.GetLaporanDetail(tanggal, kompetensiID)
+func (s *LaporanService) GetLaporanDetail(tanggalMulai, tanggalSelesai string, kompetensiID int64) ([]map[string]interface{}, error) {
+	return s.antrianRepo.GetLaporanDetail(tanggalMulai, tanggalSelesai, kompetensiID)
 }
 
 func (s *LaporanService) GetAllKompetensi() ([]map[string]interface{}, error) {

@@ -52,10 +52,6 @@ func (s *AntrianService) AmbilAntrian(req *models.AmbilAntrianRequest) (*models.
 		return nil, ErrKompetensiNotFound
 	}
 
-	if kompetensi.Terisi >= kompetensi.Kuota {
-		return nil, ErrQuotaFull
-	}
-
 	if !kompetensi.IsActive {
 		return nil, fmt.Errorf("kompetensi sedang tidak aktif")
 	}
@@ -177,6 +173,31 @@ func (s *AntrianService) Skip(id int64, petugasID int64) error {
 	return nil
 }
 
+func (s *AntrianService) Unskip(id int64, petugasID int64) error {
+	antrian, err := s.antrianRepo.GetByID(id)
+	if err != nil {
+		return err
+	}
+	if antrian == nil {
+		return ErrAntrianNotFound
+	}
+
+	if err := s.antrianRepo.UpdateStatus(id, "waiting"); err != nil {
+		return err
+	}
+
+	s.logRepo.Log(petugasID, "UNSKIP", fmt.Sprintf("Kembalikan antrian %s ke waiting", antrian.NomorAntrian), "")
+	return nil
+}
+
+func (s *AntrianService) Purge(petugasID int64) error {
+	if err := s.antrianRepo.DeleteAll(); err != nil {
+		return err
+	}
+	s.logRepo.Log(petugasID, "PURGE", "Menghapus semua data pendaftar", "")
+	return nil
+}
+
 func (s *AntrianService) Selesaikan(antrianID int64, req *models.SelesaiRequest, petugasID int64) error {
 	antrian, err := s.antrianRepo.GetByID(antrianID)
 	if err != nil {
@@ -200,12 +221,20 @@ func (s *AntrianService) Selesaikan(antrianID int64, req *models.SelesaiRequest,
 		"berkas_akta":    req.BerkasAkta,
 		"berkas_kip":     req.BerkasKip,
 		"berkas_foto":    req.BerkasFoto,
-		"file_ijazah":    req.FileIjazah,
-		"file_kk":        req.FileKk,
+		"berkas_rapot":   req.BerkasRapot,
+		"berkas_spjtm":   req.BerkasSpjtm,
 	}
+
+	wasDone := antrian.Status == "done"
 
 	if err := s.antrianRepo.Selesaikan(antrianID, data, time.Now()); err != nil {
 		return err
+	}
+
+	if !wasDone {
+		if err := s.kompetensiRepo.IncrementTerisi(antrian.KompetensiID); err != nil {
+			return err
+		}
 	}
 
 	s.logRepo.Log(petugasID, "SELESAI", fmt.Sprintf("Menyelesaikan antrian %s", antrian.NomorAntrian), "")
@@ -228,6 +257,11 @@ func (s *AntrianService) GetDashboardData(kompetensiID int64) (map[string]interf
 		return nil, err
 	}
 
+	skippedList, err := s.antrianRepo.GetSkippedList(kompetensiID, 20)
+	if err != nil {
+		return nil, err
+	}
+
 	kompetensi, err := s.kompetensiRepo.GetByID(kompetensiID)
 	if err != nil {
 		return nil, err
@@ -237,6 +271,7 @@ func (s *AntrianService) GetDashboardData(kompetensiID int64) (map[string]interf
 		"stats":          stats,
 		"waiting_list":   waitingList,
 		"current_called": currentCalled,
+		"skipped_list":   skippedList,
 		"kompetensi":     kompetensi,
 	}, nil
 }

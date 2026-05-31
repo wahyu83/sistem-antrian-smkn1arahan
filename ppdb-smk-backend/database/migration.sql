@@ -62,6 +62,8 @@ CREATE TABLE IF NOT EXISTS antrian (
     berkas_akta BOOLEAN DEFAULT FALSE,
     berkas_kip BOOLEAN DEFAULT FALSE,
     berkas_foto BOOLEAN DEFAULT FALSE,
+    berkas_rapot BOOLEAN DEFAULT FALSE,
+    berkas_spjtm BOOLEAN DEFAULT FALSE,
 
     file_ijazah TEXT,
     file_kk TEXT,

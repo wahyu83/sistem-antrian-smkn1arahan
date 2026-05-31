@@ -40,6 +40,12 @@
             @panggil="handlePanggil"
             @skip="handleSkip"
           />
+          <SkippedList
+            v-if="dashboard.skipped_list && dashboard.skipped_list.length > 0"
+            class="mt-6"
+            :list="dashboard.skipped_list"
+            @unskip="handleUnskip"
+          />
         </div>
         <div>
           <WaitingList :list="dashboard.waiting_list" />
@@ -56,6 +62,7 @@ import antrianService from '@/services/antrianService'
 import DashboardStats from '@/components/petugas/DashboardStats.vue'
 import WaitingList from '@/components/petugas/WaitingList.vue'
 import CurrentCalled from '@/components/petugas/CurrentCalled.vue'
+import SkippedList from '@/components/petugas/SkippedList.vue'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import AlertMessage from '@/components/common/AlertMessage.vue'
 
@@ -102,6 +109,17 @@ async function handleSkip(id) {
     successMsg.value = 'Antrian dilewati'
   } catch (err) {
     error.value = err.response?.data?.message || 'Gagal skip'
+  }
+}
+
+async function handleUnskip(id) {
+  if (!confirm('Proses ulang antrian ini?')) return
+  try {
+    await antrianService.unskip(id)
+    await fetchDashboard()
+    successMsg.value = 'Antrian dikembalikan ke daftar menunggu'
+  } catch (err) {
+    error.value = err.response?.data?.message || 'Gagal mengembalikan antrian'
   }
 }
 

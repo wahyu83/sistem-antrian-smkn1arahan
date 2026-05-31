@@ -44,6 +44,12 @@
             </svg>
             Cetak Bukti Antrian
           </button>
+          <button @click="handleDownload" :disabled="downloading" class="btn-blue w-full flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            {{ downloading ? 'Menyimpan...' : 'Download Bukti Antrian' }}
+          </button>
           <button @click="$emit('cekStatus')" class="btn-yellow w-full">
             Cek Status Antrian
           </button>
@@ -53,10 +59,49 @@
         </div>
       </div>
     </div>
+
+    <div ref="ticketRef" class="fixed left-[-9999px] top-0" style="width:360px">
+      <div class="ticket-render" style="width:360px;background:#fff;padding:16px;font-family:'Courier New',monospace;font-size:12px;line-height:1.5;color:#000">
+        <div style="text-align:center;margin-bottom:6px">
+          <div style="font-weight:bold;font-size:14px">{{ renderSettings.school_name || 'Sistem Antrian' }}</div>
+          <div style="font-size:10px">{{ renderSettings.school_address }}</div>
+          <div style="font-weight:bold;margin-top:4px;font-size:11px">{{ renderSettings.school_year }}</div>
+        </div>
+        <div style="border-top:1px dashed #000;margin:6px 0"></div>
+        <div style="text-align:center;margin:6px 0">
+          <div style="font-size:10px">BUKTI ANTRIAN</div>
+          <div style="font-size:32px;font-weight:bold;letter-spacing:2px;margin-top:4px">{{ ticket.nomor_antrian }}</div>
+        </div>
+        <div style="border-top:1px dashed #000;margin:6px 0"></div>
+        <table style="width:100%;border-collapse:collapse;margin:6px 0">
+          <tr><td>Kompetensi</td><td style="font-weight:bold">{{ ticket.kompetensi }}</td></tr>
+          <tr><td>Loket</td><td style="font-weight:bold">{{ ticket.loket }}</td></tr>
+          <tr><td>Antrian ke</td><td style="font-weight:bold">{{ ticket.antrian_ke }}</td></tr>
+        </table>
+        <div style="border-top:1px dashed #000;margin:6px 0"></div>
+        <div style="text-align:center;margin:6px 0">
+          <div style="font-size:10px">{{ dateStr }}</div>
+          <div style="font-size:10px">{{ timeStr }}</div>
+        </div>
+        <div style="border-top:1px dashed #000;margin:6px 0"></div>
+        <div style="text-align:center;margin-top:6px;font-size:10px">
+          <p>Harap menunggu di depan loket</p>
+          <p style="font-weight:bold;margin-top:4px">{{ ticket.loket }}</p>
+          <p style="margin-top:4px">Gunakan nomor ini untuk</p>
+          <p>cek status antrian</p>
+        </div>
+        <div style="border-top:1px dashed #000;margin:6px 0"></div>
+        <div style="text-align:center;margin-top:6px;font-size:9px">
+          <p>Terima kasih</p>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
+import { ref, nextTick, reactive } from 'vue'
+import html2canvas from 'html2canvas'
 import settingService from '@/services/settingService'
 
 const props = defineProps({
@@ -65,101 +110,139 @@ const props = defineProps({
 
 defineEmits(['close', 'cekStatus'])
 
-async function handlePrint() {
-  let settings = {}
+const ticketRef = ref(null)
+const downloading = ref(false)
+
+const now = new Date()
+const dateStr = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+
+const renderSettings = reactive({
+  school_name: 'Sistem Antrian',
+  school_year: '',
+  school_address: '',
+})
+
+async function fetchSettings() {
   try {
     const res = await settingService.getAll()
-    settings = res.data.data
-  } catch {
-    settings = { school_name: 'Sistem Antrian', school_year: '', school_address: '' }
-  }
+    const data = res.data.data || {}
+    Object.assign(renderSettings, data)
+  } catch { /* use defaults */ }
+}
 
-  const now = new Date()
-  const dateStr = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-  const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+fetchSettings()
+
+async function handlePrint() {
+  const settings = { ...renderSettings }
 
   const win = window.open('', '_blank', 'width=320,height=600')
   if (!win) return
 
-  win.document.write(`
-    <!DOCTYPE html>
-    <html>
-    <head><title>Bukti Antrian</title>
-    <style>
-      * { margin: 0; padding: 0; box-sizing: border-box; }
-      body {
-        font-family: 'Courier New', monospace;
-        font-size: 12px;
-        line-height: 1.5;
-        width: 80mm;
-        margin: 0 auto;
-        padding: 4mm;
-        color: #000;
-        background: #fff;
-      }
-      .receipt { width: 100%; }
-      .center { text-align: center; }
-      .divider { border-top: 1px dashed #000; margin: 2mm 0; }
-      .bold { font-weight: bold; }
-      .big { font-size: 22px; font-weight: bold; }
-      .huge { font-size: 32px; font-weight: bold; letter-spacing: 2px; }
-      .mb { margin-bottom: 2mm; }
-      .mt { margin-top: 2mm; }
-      .row { display: flex; justify-content: space-between; }
-      table { width: 100%; border-collapse: collapse; }
-      td { padding: 1mm 0; }
-      @media print {
-        body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      }
-    </style>
-    </head>
-    <body>
-    <div class="receipt">
-      <div class="center mb">
-        <div class="bold" style="font-size:14px">${escapeHtml(settings.school_name || 'Sistem Antrian')}</div>
-        <div style="font-size:10px">${escapeHtml(settings.school_address || '')}</div>
-        <div class="bold mt" style="font-size:11px">${escapeHtml(settings.school_year || '')}</div>
-      </div>
-      <div class="divider"></div>
-      <div class="center mt mb">
-        <div style="font-size:10px">BUKTI ANTRIAN</div>
-        <div class="huge mt">${escapeHtml(props.ticket.nomor_antrian)}</div>
-      </div>
-      <div class="divider"></div>
-      <table class="mt mb">
-        <tr><td>Kompetensi</td><td class="bold">${escapeHtml(props.ticket.kompetensi)}</td></tr>
-        <tr><td>Loket</td><td class="bold">${escapeHtml(props.ticket.loket)}</td></tr>
-        <tr><td>Antrian ke</td><td class="bold">${props.ticket.antrian_ke}</td></tr>
-      </table>
-      <div class="divider"></div>
-      <div class="center mt mb">
-        <div style="font-size:10px">${dateStr}</div>
-        <div style="font-size:10px">${timeStr}</div>
-      </div>
-      <div class="divider"></div>
-      <div class="center mt" style="font-size:10px">
-        <p>Harap menunggu di depan loket</p>
-        <p class="bold mt">${escapeHtml(props.ticket.loket)}</p>
-        <p class="mt">Gunakan nomor ini untuk</p>
-        <p>cek status antrian</p>
-      </div>
-      <div class="divider"></div>
-      <div class="center mt" style="font-size:9px">
-        <p>Terima kasih</p>
-      </div>
-    </div>
-    <script>
-      window.onload = function() { window.print(); setTimeout(function(){ window.close(); }, 500); };
-    <\/script>
-    </body>
-    </html>
-  `)
+  win.document.write(`<!DOCTYPE html>
+<html>
+<head><title>Bukti Antrian</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    width: 80mm;
+    margin: 0 auto;
+    padding: 4mm;
+    color: #000;
+    background: #fff;
+  }
+  .receipt { width: 100%; }
+  .center { text-align: center; }
+  .divider { border-top: 1px dashed #000; margin: 2mm 0; }
+  .bold { font-weight: bold; }
+  .big { font-size: 22px; font-weight: bold; }
+  .huge { font-size: 32px; font-weight: bold; letter-spacing: 2px; }
+  .mb { margin-bottom: 2mm; }
+  .mt { margin-top: 2mm; }
+  .row { display: flex; justify-content: space-between; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 1mm 0; }
+  @media print {
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="receipt">
+  <div class="center mb">
+    <div class="bold" style="font-size:14px">${escapeHtml(settings.school_name || 'Sistem Antrian')}</div>
+    <div style="font-size:10px">${escapeHtml(settings.school_address || '')}</div>
+    <div class="bold mt" style="font-size:11px">${escapeHtml(settings.school_year || '')}</div>
+  </div>
+  <div class="divider"></div>
+  <div class="center mt mb">
+    <div style="font-size:10px">BUKTI ANTRIAN</div>
+    <div class="huge mt">${escapeHtml(props.ticket.nomor_antrian)}</div>
+  </div>
+  <div class="divider"></div>
+  <table class="mt mb">
+    <tr><td>Kompetensi</td><td class="bold">${escapeHtml(props.ticket.kompetensi)}</td></tr>
+    <tr><td>Loket</td><td class="bold">${escapeHtml(props.ticket.loket)}</td></tr>
+    <tr><td>Antrian ke</td><td class="bold">${props.ticket.antrian_ke}</td></tr>
+  </table>
+  <div class="divider"></div>
+  <div class="center mt mb">
+    <div style="font-size:10px">${dateStr}</div>
+    <div style="font-size:10px">${timeStr}</div>
+  </div>
+  <div class="divider"></div>
+  <div class="center mt" style="font-size:10px">
+    <p>Harap menunggu di depan loket</p>
+    <p class="bold mt">${escapeHtml(props.ticket.loket)}</p>
+    <p class="mt">Gunakan nomor ini untuk</p>
+    <p>cek status antrian</p>
+  </div>
+  <div class="divider"></div>
+  <div class="center mt" style="font-size:9px">
+    <p>Terima kasih</p>
+  </div>
+</div>
+<script>
+  window.onload = function() { window.print(); setTimeout(function(){ window.close(); }, 500); };
+<\/script>
+</body>
+</html>`)
   win.document.close()
+}
+
+async function handleDownload() {
+  if (!ticketRef.value) return
+  downloading.value = true
+
+  try {
+    await nextTick()
+    const el = ticketRef.value.querySelector('.ticket-render')
+    const canvas = await html2canvas(el, {
+      backgroundColor: '#ffffff',
+      scale: 2,
+      useCORS: true,
+      logging: false,
+    })
+    canvas.toBlob((blob) => {
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `bukti-antrian-${props.ticket.nomor_antrian}.png`
+      a.click()
+      URL.revokeObjectURL(url)
+      downloading.value = false
+    }, 'image/png')
+  } catch {
+    downloading.value = false
+  }
 }
 
 function escapeHtml(str) {
   const div = document.createElement('div')
-  div.textContent = str
+  div.textContent = String(str ?? '')
   return div.innerHTML
 }
 </script>

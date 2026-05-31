@@ -15,6 +15,22 @@ func NewAntrianRepository(db *gorm.DB) *AntrianRepository {
 	return &AntrianRepository{db: db}
 }
 
+func (r *AntrianRepository) DeleteAll() error {
+	tx := r.db.Begin()
+
+	if err := tx.Exec("DELETE FROM antrian").Error; err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	if err := tx.Exec("UPDATE kompetensi_keahlian SET terisi = 0, counter_terakhir = 0").Error; err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	return tx.Commit().Error
+}
+
 func (r *AntrianRepository) BeginTx() *gorm.DB {
 	return r.db.Begin()
 }
@@ -85,6 +101,15 @@ func (r *AntrianRepository) GetNextWaiting(kompetensiID int64) (*models.Antrian,
 	return &a, nil
 }
 
+func (r *AntrianRepository) GetSkippedList(kompetensiID int64, limit int) ([]models.Antrian, error) {
+	var list []models.Antrian
+	err := r.db.Where("kompetensi_id = ? AND status = ?", kompetensiID, "skip").
+		Order("waktu_ambil ASC").
+		Limit(limit).
+		Find(&list).Error
+	return list, err
+}
+
 func (r *AntrianRepository) GetCurrentCalled(kompetensiID int64) (*models.Antrian, error) {
 	var a models.Antrian
 	err := r.db.Where("kompetensi_id = ? AND status = ?", kompetensiID, "called").
@@ -153,20 +178,25 @@ func (r *AntrianRepository) CountWaitingBefore(kompetensiID int64, antrianID int
 	return count, err
 }
 
-func (r *AntrianRepository) GetLaporan(tanggal string, kompetensiID int64) ([]map[string]interface{}, error) {
+func (r *AntrianRepository) GetLaporan(tanggalMulai, tanggalSelesai string, kompetensiID int64) ([]map[string]interface{}, error) {
 	var results []map[string]interface{}
 
 	query := r.db.Table("antrian a").
 		Select("a.kompetensi_id, k.nama as kompetensi_nama, k.kode as kompetensi_kode, " +
 			"COUNT(*) as total, " +
-			"COUNT(*) FILTER (WHERE a.status = 'done') as selesai, " +
-			"COUNT(*) FILTER (WHERE a.status IN ('waiting','called','processing')) as menunggu, " +
+			"COUNT(*) FILTER (WHERE a.status = 'waiting') as waiting, " +
+			"COUNT(*) FILTER (WHERE a.status = 'called') as called, " +
+			"COUNT(*) FILTER (WHERE a.status = 'processing') as processing, " +
+			"COUNT(*) FILTER (WHERE a.status = 'done') as done, " +
 			"COUNT(*) FILTER (WHERE a.status = 'skip') as skip").
 		Joins("JOIN kompetensi_keahlian k ON k.id = a.kompetensi_id").
 		Group("a.kompetensi_id, k.nama, k.kode")
 
-	if tanggal != "" {
-		query = query.Where("DATE(a.waktu_ambil) = ?", tanggal)
+	if tanggalMulai != "" {
+		query = query.Where("DATE(a.waktu_ambil) >= ?", tanggalMulai)
+	}
+	if tanggalSelesai != "" {
+		query = query.Where("DATE(a.waktu_ambil) <= ?", tanggalSelesai)
 	}
 	if kompetensiID > 0 {
 		query = query.Where("a.kompetensi_id = ?", kompetensiID)
@@ -176,18 +206,22 @@ func (r *AntrianRepository) GetLaporan(tanggal string, kompetensiID int64) ([]ma
 	return results, err
 }
 
-func (r *AntrianRepository) GetLaporanDetail(tanggal string, kompetensiID int64) ([]map[string]interface{}, error) {
+func (r *AntrianRepository) GetLaporanDetail(tanggalMulai, tanggalSelesai string, kompetensiID int64) ([]map[string]interface{}, error) {
 	var results []map[string]interface{}
 
 	query := r.db.Table("antrian a").
 		Select("a.id, a.nomor_antrian, a.nama_lengkap, a.nisn, a.asal_sekolah, " +
-			"a.status, a.waktu_ambil, a.kompetensi_id, " +
+			"a.status, a.waktu_ambil, a.waktu_selesai, a.kompetensi_id, " +
+			"a.berkas_ijazah, a.berkas_kk, a.berkas_akta, a.berkas_kip, a.berkas_foto, a.berkas_rapot, a.berkas_spjtm, " +
 			"k.nama as kompetensi_nama, k.kode as kompetensi_kode").
 		Joins("JOIN kompetensi_keahlian k ON k.id = a.kompetensi_id").
-		Order("a.waktu_ambil DESC")
+		Order("COALESCE(a.waktu_selesai, a.waktu_ambil) DESC, a.id DESC")
 
-	if tanggal != "" {
-		query = query.Where("DATE(a.waktu_ambil) = ?", tanggal)
+	if tanggalMulai != "" {
+		query = query.Where("DATE(a.waktu_ambil) >= ?", tanggalMulai)
+	}
+	if tanggalSelesai != "" {
+		query = query.Where("DATE(a.waktu_ambil) <= ?", tanggalSelesai)
 	}
 	if kompetensiID > 0 {
 		query = query.Where("a.kompetensi_id = ?", kompetensiID)

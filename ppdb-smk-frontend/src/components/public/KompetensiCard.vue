@@ -21,7 +21,7 @@
         class="text-xs font-medium px-2.5 py-0.5 rounded-full"
         :class="sisa === 0 ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-800'"
       >
-        {{ sisa === 0 ? 'Penuh' : `${sisa} tersisa` }}
+        {{ sisa === 0 ? 'Lebih Kuota' : `${sisa} tersisa` }}
       </span>
     </div>
 
@@ -34,10 +34,11 @@
     <div class="flex justify-between text-xs text-gray-500 mt-1.5">
       <span>{{ kompetensi.terisi }} terisi</span>
       <span>{{ kompetensi.kuota }} kuota</span>
+      <span v-if="kompetensi.terisi > kompetensi.kuota" class="text-red-500 font-medium">+{{ kompetensi.terisi - kompetensi.kuota }} lebih</span>
     </div>
 
     <div class="mt-4 flex items-center gap-2 text-yellow-600 group-hover:text-yellow-700 transition-colors">
-      <span class="text-sm font-medium">{{ sisa === 0 ? 'Kuota Penuh' : 'Ambil Antrian' }}</span>
+      <span class="text-sm font-medium">Ambil Antrian</span>
       <svg class="w-4 h-4 transform group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
       </svg>

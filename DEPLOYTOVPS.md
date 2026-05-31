@@ -11,7 +11,7 @@ sudo apt update && sudo apt upgrade -y
 # PostgreSQL
 sudo apt install postgresql postgresql-contrib -y
 
-# Go
+# Go 1.21+
 sudo apt install golang-go -y
 
 # Node.js 20 via nvm
@@ -33,11 +33,11 @@ cd /opt
 sudo mkdir sistem-antrian && sudo chown $USER:$USER sistem-antrian
 cd sistem-antrian
 
-# Clone repo
-git clone https://github.com/Tarilusiana/sistem-antrian-smkn1arahan.git .
+# Clone repo (ganti dengan URL repo Anda)
+git clone https://github.com/user/repo.git .
 
-# Atau copy manual
-# rsync -avz /path/to/project/ user@vps:/opt/sistem-antrian/
+# Atau copy manual dari lokal:
+# rsync -avz --exclude 'node_modules' --exclude '.git' /path/to/project/ user@vps:/opt/sistem-antrian/
 ```
 
 ---
@@ -45,6 +45,8 @@ git clone https://github.com/Tarilusiana/sistem-antrian-smkn1arahan.git .
 ## 3. Database
 
 ```bash
+sudo systemctl enable postgresql --now
+
 sudo -u postgres psql -c "CREATE DATABASE ppdb_smk;"
 sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'password_anda';"
 
@@ -77,12 +79,13 @@ UPLOAD_MAX_SIZE=2097152
 UPLOAD_ALLOWED_EXTENSIONS=pdf,jpg,jpeg,png
 UPLOAD_DIR=./uploads
 
-SCHOOL_NAME=SMK Negeri 1 Arahan
-SCHOOL_ADDRESS=Arahan - Linggajati - Indramayu
+SCHOOL_NAME=SMK Negeri 1
+SCHOOL_ADDRESS=Jl. Pendidikan No. 123
 SCHOOL_YEAR=2026/2027
 EOF
 
-go build -o ppdb-server cmd/api/main.go
+mkdir -p uploads/ijazah uploads/kk
+go build -o ppdb-server ./cmd/api/
 ```
 
 ---
@@ -92,18 +95,13 @@ go build -o ppdb-server cmd/api/main.go
 ```bash
 cd ../ppdb-smk-frontend
 
-cat > .env << EOF
-VITE_API_BASE_URL=http://localhost:8085/api
-VITE_APP_NAME=Sistem Antrian
-EOF
-
 npm install
 npm run build
 ```
 
 ---
 
-## 6. Systemd Service (Backend)
+## 6. Systemd Service
 
 ```bash
 sudo tee /etc/systemd/system/sistem-antrian.service > /dev/null << EOF
@@ -184,10 +182,7 @@ sudo ufw enable
 ```bash
 systemctl status sistem-antrian nginx postgresql
 
-# Cek API
 curl http://localhost:8085/api/settings
-
-# Cek frontend
 curl http://localhost/
 ```
 
@@ -210,7 +205,7 @@ git pull
 
 # Backend
 cd ppdb-smk-backend
-go build -o ppdb-server cmd/api/main.go
+go build -o ppdb-server ./cmd/api/
 sudo systemctl restart sistem-antrian
 
 # Frontend
@@ -226,7 +221,8 @@ npm run build
 | | |
 |---|---|
 | URL | `http://ip-vps` |
-| Login | `admin` / `admin123` |
+| Login Admin | `admin` / `admin123` |
+| Login Petugas | `petugas_tkj` / `password123` |
 
 ---
 
@@ -241,9 +237,19 @@ npm run build
 │   └── database/
 │       └── migration.sql
 ├── ppdb-smk-frontend/
-│   ├── dist/             # hasil build frontend
-│   └── .env
+│   └── dist/             # hasil build
 ├── deploy.sh
 ├── install.sh
-└── DEPLOY.md
+└── DEPLOYTOVPS.md
+```
+
+---
+
+## Perintah Umum di VPS
+
+```bash
+systemctl status sistem-antrian     # Cek status backend
+journalctl -u sistem-antrian -f    # Lihat log backend
+systemctl restart sistem-antrian   # Restart backend
+systemctl restart nginx            # Restart nginx
 ```

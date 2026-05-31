@@ -13,4 +13,13 @@ export default {
       responseType: 'blob',
     })
   },
+  exportPDF(params) {
+    return api.get('/admin/laporan/export/pdf', {
+      params,
+      responseType: 'blob',
+    })
+  },
+  purge() {
+    return api.delete('/admin/antrian/purge')
+  },
 }

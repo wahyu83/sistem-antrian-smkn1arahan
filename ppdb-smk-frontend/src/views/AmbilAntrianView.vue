@@ -41,18 +41,13 @@
         </div>
       </div>
 
-      <!-- Form or Full Alert -->
-      <div v-if="sisa === 0" class="card text-center py-10">
-        <svg class="w-16 h-16 mx-auto text-red-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-2.694-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z" />
-        </svg>
-        <h2 class="text-xl font-bold text-gray-800 mb-2">Kuota Penuh</h2>
-        <p class="text-gray-500 mb-4">Maaf, kuota untuk kompetensi ini sudah terpenuhi.</p>
-        <router-link to="/" class="btn-yellow">Pilih Kompetensi Lain</router-link>
+      <!-- Form -->
+      <div v-if="sisa === 0" class="bg-yellow-50 border border-yellow-300 rounded-lg p-3 text-sm text-yellow-800 mb-4">
+        <p class="font-medium">Kuota Sudah Terpenuhi</p>
+        <p>Anda tetap dapat mengambil antrian, namun status Anda akan tercatat sebagai <strong>pendaftar lebih kuota</strong>.</p>
       </div>
 
       <AmbilAntrianForm
-        v-else
         :kompetensi-id="kompetensi.id"
         :loading="antrianStore.loading"
         :error="antrianStore.error"

@@ -63,6 +63,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		petugas.GET("/antrian/:id", antrianHandler.GetAntrianByID)
 		petugas.POST("/antrian/selesai", antrianHandler.SelesaikanAntrian)
 		petugas.POST("/antrian/skip/:id", antrianHandler.SkipAntrian)
+		petugas.POST("/antrian/unskip/:id", antrianHandler.UnskipAntrian)
 		petugas.POST("/auth/logout", authHandler.Logout)
 		petugas.GET("/auth/me", authHandler.Me)
 		petugas.PUT("/auth/change-password", authHandler.ChangePassword)
@@ -79,7 +80,9 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 
 		admin.GET("/laporan", laporanHandler.GetLaporan)
 		admin.GET("/laporan/export", laporanHandler.ExportCSV)
+		admin.GET("/laporan/export/pdf", laporanHandler.ExportPDF)
 		admin.GET("/laporan/detail", laporanHandler.GetLaporanDetail)
+		admin.DELETE("/antrian/purge", antrianHandler.PurgeAntrian)
 
 		admin.GET("/users", adminHandler.ListUsers)
 		admin.POST("/users", adminHandler.CreateUser)

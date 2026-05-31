@@ -34,7 +34,8 @@
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Tanggal Lahir</label>
-            <input v-model="form.tanggal_lahir" type="date" class="input-field" />
+            <input v-model="displayTanggalLahir" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" maxlength="10"
+              class="input-field" @input="onTglInput" />
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Jenis Kelamin</label>
@@ -66,7 +67,7 @@
             :class="form.berkas_ijazah ? 'border-green-400 bg-green-50' : 'border-gray-200'"
           >
             <input v-model="form.berkas_ijazah" type="checkbox" class="w-4 h-4 text-yellow-500 rounded" />
-            <span class="text-sm font-medium">Ijazah</span>
+            <span class="text-sm font-medium">Ijazah/SKL</span>
           </label>
           <label class="flex items-center gap-2 p-3 rounded-lg border cursor-pointer hover:bg-gray-50 transition-colors"
             :class="form.berkas_kk ? 'border-green-400 bg-green-50' : 'border-gray-200'"
@@ -92,30 +93,18 @@
             <input v-model="form.berkas_foto" type="checkbox" class="w-4 h-4 text-yellow-500 rounded" />
             <span class="text-sm font-medium">Pas Foto</span>
           </label>
-        </div>
-      </div>
-
-      <div class="border-t pt-4">
-        <h3 class="font-semibold text-gray-700 mb-3">Upload File</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Scan Ijazah (PDF/JPG max 2MB)</label>
-            <input
-              type="file"
-              accept=".pdf,.jpg,.jpeg,.png"
-              class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-yellow-50 file:text-yellow-700 hover:file:bg-yellow-100"
-              @change="onFileChange('ijazah', $event)"
-            />
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Scan Kartu Keluarga (PDF/JPG max 2MB)</label>
-            <input
-              type="file"
-              accept=".pdf,.jpg,.jpeg,.png"
-              class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-yellow-50 file:text-yellow-700 hover:file:bg-yellow-100"
-              @change="onFileChange('kk', $event)"
-            />
-          </div>
+          <label class="flex items-center gap-2 p-3 rounded-lg border cursor-pointer hover:bg-gray-50 transition-colors"
+            :class="form.berkas_rapot ? 'border-green-400 bg-green-50' : 'border-gray-200'"
+          >
+            <input v-model="form.berkas_rapot" type="checkbox" class="w-4 h-4 text-yellow-500 rounded" />
+            <span class="text-sm font-medium">Rapot</span>
+          </label>
+          <label class="flex items-center gap-2 p-3 rounded-lg border cursor-pointer hover:bg-gray-50 transition-colors"
+            :class="form.berkas_spjtm ? 'border-green-400 bg-green-50' : 'border-gray-200'"
+          >
+            <input v-model="form.berkas_spjtm" type="checkbox" class="w-4 h-4 text-yellow-500 rounded" />
+            <span class="text-sm font-medium">SPJTM</span>
+          </label>
         </div>
       </div>
 
@@ -146,6 +135,7 @@ import AlertMessage from '@/components/common/AlertMessage.vue'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import antrianService from '@/services/antrianService'
 import { getStatusBadge, getStatusLabel } from '@/utils/formatters'
+import { toDisplay, toStorage, maskDateInput } from '@/utils/dateFormat'
 
 const props = defineProps({
   antrianId: { type: [Number, String], required: true },
@@ -157,6 +147,7 @@ const emit = defineEmits(['submit', 'back', 'clearError'])
 
 const antrian = ref(null)
 const loadingAntrian = ref(true)
+const displayTanggalLahir = ref('')
 
 const form = reactive({
   antrian_id: props.antrianId,
@@ -171,10 +162,9 @@ const form = reactive({
   berkas_akta: false,
   berkas_kip: false,
   berkas_foto: false,
+  berkas_rapot: false,
+  berkas_spjtm: false,
 })
-
-const fileIjazah = ref(null)
-const fileKk = ref(null)
 
 onMounted(async () => {
   try {
@@ -187,17 +177,10 @@ onMounted(async () => {
   }
 })
 
-function onFileChange(type, event) {
-  const file = event.target.files?.[0]
-  if (file) {
-    if (file.size > 2 * 1024 * 1024) {
-      alert('File maksimal 2MB')
-      event.target.value = ''
-      return
-    }
-    if (type === 'ijazah') fileIjazah.value = file
-    else fileKk.value = file
-  }
+function onTglInput(e) {
+  const masked = maskDateInput(e.target.value)
+  form.tanggal_lahir = toStorage(masked)
+  displayTanggalLahir.value = masked
 }
 
 function handleSubmit() {
@@ -214,8 +197,8 @@ function handleSubmit() {
   fd.append('berkas_akta', form.berkas_akta)
   fd.append('berkas_kip', form.berkas_kip)
   fd.append('berkas_foto', form.berkas_foto)
-  if (fileIjazah.value) fd.append('file_ijazah', fileIjazah.value)
-  if (fileKk.value) fd.append('file_kk', fileKk.value)
+  fd.append('berkas_rapot', form.berkas_rapot)
+  fd.append('berkas_spjtm', form.berkas_spjtm)
 
   emit('submit', fd)
 }

@@ -166,6 +166,26 @@ func (h *AntrianHandler) SkipAntrian(c *gin.Context) {
 	utils.SuccessResponse(c, http.StatusOK, "Antrian dilewati", nil)
 }
 
+func (h *AntrianHandler) UnskipAntrian(c *gin.Context) {
+	userID := c.GetInt64("user_id")
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "ID tidak valid", nil)
+		return
+	}
+
+	if err := h.antrianService.Unskip(id, userID); err != nil {
+		if err == service.ErrAntrianNotFound {
+			utils.ErrorResponse(c, http.StatusNotFound, "Antrian tidak ditemukan", nil)
+			return
+		}
+		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal mengembalikan antrian", err.Error())
+		return
+	}
+
+	utils.SuccessResponse(c, http.StatusOK, "Antrian dikembalikan ke waiting", nil)
+}
+
 func (h *AntrianHandler) DashboardPetugas(c *gin.Context) {
 	kompetensiID := c.GetInt64("kompetensi_id")
 
@@ -185,22 +205,6 @@ func (h *AntrianHandler) SelesaikanAntrian(c *gin.Context) {
 	if err := c.ShouldBind(&req); err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, "Validasi gagal", err.Error())
 		return
-	}
-
-	fileIjazah, err := c.FormFile("file_ijazah")
-	if err == nil {
-		filename, saveErr := utils.SaveUploadedFile(fileIjazah, "ijazah")
-		if saveErr == nil {
-			req.FileIjazah = filename
-		}
-	}
-
-	fileKk, err := c.FormFile("file_kk")
-	if err == nil {
-		filename, saveErr := utils.SaveUploadedFile(fileKk, "kk")
-		if saveErr == nil {
-			req.FileKk = filename
-		}
 	}
 
 	if err := h.antrianService.Selesaikan(req.AntrianID, &req, userID); err != nil {
@@ -223,4 +227,15 @@ func (h *AntrianHandler) GetMonitorData(c *gin.Context) {
 	}
 
 	utils.SuccessResponse(c, http.StatusOK, "Success", data)
+}
+
+func (h *AntrianHandler) PurgeAntrian(c *gin.Context) {
+	userID := c.GetInt64("user_id")
+
+	if err := h.antrianService.Purge(userID); err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal menghapus data pendaftar", err.Error())
+		return
+	}
+
+	utils.SuccessResponse(c, http.StatusOK, "Semua data pendaftar berhasil dihapus", nil)
 }

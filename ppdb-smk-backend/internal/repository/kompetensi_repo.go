@@ -71,3 +71,9 @@ func (r *KompetensiRepository) IncrementCounter(tx *gorm.DB, id int64) (int, err
 	err = tx.First(&k, id).Error
 	return k.CounterTerakhir, err
 }
+
+func (r *KompetensiRepository) IncrementTerisi(id int64) error {
+	return r.db.Model(&models.KompetensiKeahlian{}).
+		Where("id = ?", id).
+		UpdateColumn("terisi", gorm.Expr("terisi + 1")).Error
+}

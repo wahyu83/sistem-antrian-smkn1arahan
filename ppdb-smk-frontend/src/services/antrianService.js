@@ -27,6 +27,9 @@ export default {
   skip(id) {
     return api.post(`/antrian/skip/${id}`)
   },
+  unskip(id) {
+    return api.post(`/antrian/unskip/${id}`)
+  },
   petugasDashboard() {
     return api.get('/petugas/dashboard')
   },

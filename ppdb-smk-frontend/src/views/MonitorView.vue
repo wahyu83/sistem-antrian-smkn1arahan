@@ -71,7 +71,7 @@
           <div class="w-full bg-gray-700 rounded-full h-1.5 mt-2">
             <div
               class="h-1.5 rounded-full transition-all"
-              :style="{ width: ((item.terisi || 0) / (item.kuota || 1) * 100) + '%', backgroundColor: item.warna || '#eab308' }"
+              :style="{ width: Math.min(100, ((item.terisi || 0) / (item.kuota || 1) * 100)) + '%', backgroundColor: item.warna || '#eab308' }"
             ></div>
           </div>
         </div>
